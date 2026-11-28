@@ -61,7 +61,7 @@ app.use(function (err, req, res, next){
 async function main(){
     await connectDb();
     await seedIfEmpty();
-    //startSweeper()
+    startSweeper()
     const port =  8080;
     app.listen(port, () => console.log('CatTree running at http://localhost:' + port));
 }

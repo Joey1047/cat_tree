@@ -1,9 +1,12 @@
-async function callApi(url,body){
-    let options = {'method' : 'GET'};
+async function callApi(url,body,method){
+    if(method === undefined){
+        method = (body === undefined) ? 'GET': 'POST';
+    }
+    let options = {'method' : method};
 
     if(body !== undefined) {
         options = {
-            'method' : 'POST',
+            'method': method,
             'body' : JSON.stringify(body),
             'headers' : {'Content-Type' : 'application/json'},
         };
@@ -18,10 +21,11 @@ async function callApi(url,body){
     }
     if(!response.ok){
         const error = new Error(data.error);
-        error.status = res.status;
+        error.status = response.status;
         error.data = data;
         throw error;
     }
     
     return data;
 }
+      // PUT  → throws, status 400 "Invalid eventId"
