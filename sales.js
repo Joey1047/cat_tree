@@ -18,8 +18,37 @@ async function giveSeatBack(sale, newStatus) {
     return true;
 }
 
-function startSweeper(){
+async function sweepOnce(){
+    const expiredHolds = await sales.find({'status': 'held', 'expiresAt':{'$lte': new Date()}}).toArray();
 
+    if(expiredHolds.length === 0){
+        return 0;
+    }
+
+    const promises = [];
+    for(let hold of expiredHolds){
+        promises.push(giveSeatBack(hold, 'expired'));
+    }
+
+    const results = await Promise.allSettled(promises);
+    
+    let expired = 0;
+    for(const result of results){
+        if(result.status === 'fulfilled' && result.value === true){
+            expired++;
+        }else if(result.status === 'rejected') {
+            console.log('Sweep failed for one hold: ', result.reason);
+        }
+    }
+
+    return expired;
+}
+
+
+function startSweeper(){
+    setInterval(() =>{
+        sweepOnce().catch(err => console.log('Sweep failed: ', err))
+    }, SWEEP_MS);
 }
 
 function addSaleRoutes(app){
@@ -58,7 +87,7 @@ const holdSeat = async function(req,res){
 
     // response with a 409 error if there are no available seats
     if(result.modifiedCount === 0){
-        return res.status(409).json({'error':'Sorry, All seat are either sold out or being held.'});
+        return res.status(409).json({'error':'Sorry, this event is sold out.'});
     }
 
     const now = new Date();
@@ -208,6 +237,8 @@ const getUserTickets = async function(req,res){
 }
 
 
-module.exports = {addSaleRoutes, startSweeper}
+
+
+module.exports = {addSaleRoutes, startSweeper, sweepOnce}
 
 
