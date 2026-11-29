@@ -28,4 +28,59 @@ async function callApi(url,body,method){
     
     return data;
 }
-      // PUT  → throws, status 400 "Invalid eventId"
+
+function showMessage(text){
+    document.getElementById('message').innerText = text;
+}
+
+function getParam(name){
+    return new URLSearchParams(window.location.search).get(name) ?? null
+}
+
+
+function formatMoney(cents){
+    return '$' + (cents/100).toFixed(2);
+}
+
+function formatDate(d){
+    return new Date(d).toLocaleString();
+}
+
+async function loadNav(){
+    let userInfo = await callApi('/api/me');
+
+    let nav = document.getElementById('nav');
+
+    addLink(nav, 'Events', '/home.html');
+
+    if((!userInfo.ok || userInfo.loggedIn === false)){
+        addLink(nav, 'Log in', '/login.html');
+        addLink(nav, 'Register', '/register.html');
+    }else{
+        addLink(nav, 'My tickets', '/tickets.html');
+    
+        if(userInfo.role === 'admin'){
+            addLink(nav, 'Admin', '/admin.html');
+        }
+    
+        const logout = addLink(nav, 'Log out', '#');
+        logout.setAttribute('onclick', 'logout()');
+
+    }
+
+    return userInfo;
+}
+
+function addLink(nav, text, href){
+    const a = document.createElement('a');
+    a.setAttribute('href', href);
+    a.appendChild(document.createTextNode(text));
+    nav.appendChild(a);
+    nav.appendChild(document.createTextNode(' '));
+    return a;
+}
+
+async function logout(){
+    await callApi('/api/logout',{});
+    window.location.href = '/home.html';
+}
