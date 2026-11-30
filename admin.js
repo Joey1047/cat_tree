@@ -1,6 +1,19 @@
 const {ObjectId} = require('mongodb');
 const {requireLogin, requireAdmin} = require('./users');
-const {events, users} = require('./db');
+const {events} = require('./db');
+
+// Number('') and Number(null) are 0, and Number(true) is 1, so only a real number
+// or a non-empty string counts. Anything else becomes NaN and fails the checks below.
+const readNumber = function(value){
+    if(typeof value === 'number')
+        return value;
+    if(typeof value === 'string' && value.trim() !== '')
+        return Number(value);
+    return NaN;
+}
+
+const EVENT_RULES = 'Please fill in the title, description and venue, pick a date in the future, '
+    + 'and enter a price of 0 or more.';
 
 const readEventInfo = function(req){
     const title = String(req.body?.title || '').trim();
@@ -8,7 +21,7 @@ const readEventInfo = function(req){
     const venue = String(req.body?.venue || '').trim();
     const date = new Date(req.body?.date);
 
-    const price = Number(req.body?.price);
+    const price = readNumber(req.body?.price);
     let priceCents;
 
     if(title.length === 0){
@@ -52,9 +65,11 @@ const getAllEvents = async function(req,res){
 
 const addNewEvent = async function(req,res){
     const info = readEventInfo(req);
-    const capacity = Number(req.body?.capacity);
-    if(!info || !Number.isInteger(capacity) || capacity < 1 || capacity > 1000)
-        return res.status(400).json({'error':`Missing event's information. Please provide the event's full information.`});
+    const capacity = readNumber(req.body?.capacity);
+    if(!info)
+        return res.status(400).json({'error': EVENT_RULES});
+    if(!Number.isInteger(capacity) || capacity < 1 || capacity > 1000)
+        return res.status(400).json({'error': 'Seats must be a whole number from 1 to 1000.'});
 
     const {title, description, venue, date, priceCents } = info;
 
@@ -77,7 +92,7 @@ const updateEvent = async function(req,res) {
 
     const info = readEventInfo(req);
     if(!info)
-        return res.status(400).json({'error': `Missing event information. Please provide the event's full information.`});
+        return res.status(400).json({'error': EVENT_RULES});
 
     const result = await events.updateOne({'_id': new ObjectId(req.params.id), 'status':'on_sale'}, {'$set': info});
 

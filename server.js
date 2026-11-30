@@ -54,6 +54,10 @@ addSaleRoutes(app)
 // Express knows this is the error handler because the function takes four arguments.
 
 app.use(function (err, req, res, next){
+    // A body that isn't valid JSON is the caller's mistake (400), not a bug in our code.
+    if(err.type === 'entity.parse.failed'){
+        return res.status(400).json({'error': 'The request body is not valid JSON.'});
+    }
     console.log(err);
     return res.status(500).json({'error':'Something went wrong on the server.'});
 });

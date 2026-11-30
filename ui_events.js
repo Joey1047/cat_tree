@@ -1,17 +1,13 @@
 async function initHome(){
     await loadNav();
+    const eventContainer = document.getElementById('events');
     let data;
     try {
         data = await callApi('/api/events');
     }catch (err) {
-        const noEvent = document.createElement('h2');
-        noEvent.classList.add('no_event_msg')
-        noEvent.appendChild(document.createTextNode('No events yet.'));
-        eventContainer.appendChild(noEvent)
+        showMessage(err.message);
         return;
     }
-
-    const eventContainer = document.getElementById('events');
 
     if(data.length === 0) {
         const noEvent = document.createElement('h2');
@@ -85,7 +81,15 @@ async function initHome(){
             seats = eInfo.seatsLeft + ' seats left';
         }
 
-        seatsLeft.appendChild(document.createTextNode(seats));
+        if(eInfo.seatsLeft === 1){
+            // The design marks the last seat with a red tag.
+            const tag = document.createElement('span');
+            tag.setAttribute('class', 'tag last_seat_tag');
+            tag.appendChild(document.createTextNode(seats));
+            seatsLeft.appendChild(tag);
+        }else{
+            seatsLeft.appendChild(document.createTextNode(seats));
+        }
 
         card.appendChild(date);
         card.appendChild(info);
@@ -105,6 +109,7 @@ async function initEvent(){
         theEvent = await callApi(`/api/events/${id}`);
     }
     catch (err){
+        document.getElementById('event_info_detail').style.display = 'none';
         showMessage(err.message);
         return;
     }
@@ -115,7 +120,7 @@ async function initEvent(){
     }else if(theEvent.seatsLeft === 1){
         seats = 'Last seat';
     }else{
-        seats = theEvent.seatsLeft + " of " + theEvent.seatsLeft + ' seats left';
+        seats = theEvent.seatsLeft + " of " + theEvent.capacity + ' seats left';
     }
 
 
@@ -134,23 +139,26 @@ async function initEvent(){
     document.getElementById('event_price').innerText = formatMoney(theEvent.priceCents);
     document.getElementById('seats_left').innerText = seats
 
-    if(user.loggedIn){
+    // The bar shows how many seats are still free.
+    const fill = document.getElementById('seat_bar_fill');
+    fill.style.width = Math.round(theEvent.seatsLeft / theEvent.capacity * 100) + '%';
+
+    if(user.loggedIn && theEvent.seatsLeft > 0){
         const event_seat = document.getElementById('event_seat');
 
         const holdSeatButton =  document.createElement('button');
         holdSeatButton.id = 'hold_seat_btn';
         holdSeatButton.classList.add('primary_btn');
         holdSeatButton.innerText = 'Hold a seat';
-        holdSeatButton.onclick()
+        holdSeatButton.setAttribute('onclick', 'holdSeat()');
 
         const note = document.createElement('p');
         note.id = 'note';
-        note.innerText = 'We keep the seat for 5 minutes while you\n' +
-            'confirm. Nobody else can take it.';
+        note.innerText = 'We keep the seat for 5 minutes while you confirm. Nobody else can take it.';
 
         event_seat.appendChild(holdSeatButton);
         event_seat.appendChild(note);
-    }else{
+    }else if(!user.loggedIn){
         const event_seat = document.getElementById('event_seat');
 
         const loginLink = document.createElement('a');

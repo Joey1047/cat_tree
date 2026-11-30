@@ -1,10 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<meta charset="UTF-8">
-		<title>Title</title>
+		<title>Checkout</title>
+		<link rel="stylesheet" href="style.css">
+		<script src="ui_common.js"></script>
+		<script src="ui_sales.js"></script>
 	</head>
-	<body>
-	
+	<body onload="initCheckout()">
+		<nav id="nav"></nav>
+		<div id="content_container">
+			<h1 class="page_title" id="checkout_title">Your seat is held</h1>
+			<p class="subtitle" id="checkout_subtitle">Confirm before the timer runs out, or release the seat for someone else.</p>
+			<p id="message" class="error_msg" role="alert"></p>
+			<div id="checkout_panel">
+				<div id="sale_side">
+					<div id="sale"></div>
+					<div id="checkout_buttons">
+						<input type="button" id="confirm" class="primary_btn" value="Confirm and pay" onclick="confirmSale()">
+						<input type="button" id="release" class="secondary_btn" value="Release seat" onclick="releaseSale()">
+					</div>
+				</div>
+				<div id="timer_side">
+					<div class="timer_label">Time left</div>
+					<div id="countdown"></div>
+					<div class="timer_bar"><div id="timer_fill"></div></div>
+					<div class="timer_note">The seat goes back on sale at 0:00.</div>
+				</div>
+			</div>
+		</div>
 	</body>
 </html>

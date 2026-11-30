@@ -17,6 +17,7 @@ body{
     width: 100%;
     height: 80px;
     align-items: center;
+    padding: 0 100px;
     background: white;
     border-bottom: 1px solid #D9DEE7;
 
@@ -29,8 +30,9 @@ body{
         font-family: Arial, sans-serif;
         color: #0c234b;
 
-        margin-left: 5%;
+        margin-left: 40px;
         vertical-align: middle;
+        white-space: nowrap;
 
         display: inline-block;
 
@@ -42,11 +44,10 @@ body{
 
     .logo{
         margin-left: 0px;
-        width: 55%;
+        margin-right: auto;     /* pushes the other links to the right edge */
         font-family: Optima, serif;
         font-size: 36px;
         font-weight: bold;
-        padding-left: 100px;
     }
 
     .logo:hover{
@@ -60,17 +61,40 @@ h1#login_header{
     text-align: center;
 }
 
-p.error_msg#message {
-    display: none;
-    margin: 0 auto;
-    width: 30%;
-    text-align: center;
+/* The error box. Empty means hidden, so showMessage(text) is all a page needs. */
+.error_msg{
+    display: block;
+    margin: 16px 0;
     padding: 10px 14px;
     border-radius: 8px;
     color: #AB0520;
     background: #FBEDEF;
-    font-size: 16px;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
     font-weight: 400;
+}
+
+.error_msg:empty{
+    display: none;
+}
+
+.error_msg a{
+    color: #AB0520;
+}
+
+/* login.html and register.html: the message sits above the narrow form */
+body > p.error_msg#message{
+    width: 30%;
+    min-width: 300px;
+    margin: 20px auto 0;
+}
+
+.form_subtitle{
+    text-align: center;
+    color: #5E6880;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    margin-top: 12px;
 }
 
 #login_form{
@@ -104,7 +128,24 @@ p.error_msg#message {
 
         button{
             display: block;
+            width: 100%;
             margin: 0 auto;
+        }
+    }
+
+    .form_hint{
+        color: #5E6880;
+        font-weight: 400;
+        font-size: 15px;
+    }
+
+    .form_footer{
+        border-top: 1px solid #D9DEE7;
+        padding-top: 20px;
+        font-weight: 400;
+
+        a{
+            color: #0c234b;
         }
     }
 }
@@ -127,7 +168,7 @@ p.error_msg#message {
         margin: 100px auto 30px;
     }
 
-    p#message{
+    p.subtitle{
         color: #5E6880;
         margin-bottom: 30px;
     }
@@ -280,6 +321,19 @@ p.error_msg#message {
                 color: #5E6880;;
             }
 
+            .seat_bar{
+                height: 6px;
+                background: #E6EAF0;
+                border-radius: 3px;
+                overflow: hidden;
+
+                #seat_bar_fill{
+                    height: 100%;
+                    margin: 0;
+                    background: #0c234b;
+                }
+            }
+
             #hold_seat_btn{
                 width: 100%;
             }
@@ -305,11 +359,466 @@ p.error_msg#message {
 .primary_btn{
     height: 48px;
     padding: 0 28px;
+    border: 1px solid #0c234b;
     border-radius: 8px;
     background: #0c234b;
     color: white;
     font-size: 17px;
     font-weight: 700;
-    border: 1px solid #0c234b;
+    font-family: Arial, sans-serif;
+    cursor: pointer;
 }
 
+.primary_btn:hover{
+    background: #16346A;
+}
+
+.primary_btn:focus-visible,
+.secondary_btn:focus-visible,
+.danger_btn:focus-visible{
+    outline: 2px solid #0c234b;
+    outline-offset: 3px;
+}
+
+.primary_btn:disabled,
+.secondary_btn:disabled{
+    background: #D9DEE7;
+    border-color: #D9DEE7;
+    color: #5E6880;
+    cursor: default;
+}
+
+/* An <a> styled as a button needs a box and a line height to center its text */
+a.primary_btn,
+a.secondary_btn{
+    display: inline-block;
+    line-height: 46px;
+    text-decoration: none;
+}
+
+.secondary_btn{
+    height: 48px;
+    padding: 0 24px;
+    border: 1px solid #8A93A6;
+    border-radius: 8px;
+    background: white;
+    color: #0c234b;
+    font-size: 17px;
+    font-weight: 400;
+    font-family: Arial, sans-serif;
+    cursor: pointer;
+}
+
+.secondary_btn:hover{
+    background: #F3F5F8;
+}
+
+.danger_btn{
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid #AB0520;
+    border-radius: 8px;
+    background: white;
+    color: #AB0520;
+    font-size: 15px;
+    font-family: Arial, sans-serif;
+    cursor: pointer;
+}
+
+.danger_btn:hover{
+    background: #FBEDEF;
+}
+
+#nav a.active{
+    font-weight: 700;
+}
+
+
+/* Tags: small labels such as "Last seat", "Confirmed", "Event cancelled" */
+.tag{
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    background: #E6EAF0;
+    color: #0c234b;
+}
+
+.tag_confirmed{
+    background: #E8F3EC;
+    color: #1E6B45;
+}
+
+.tag_cancelled{
+    background: #E6EAF0;
+    color: #3A4459;
+}
+
+.last_seat_tag{
+    background: #FBEDEF;
+    color: #AB0520;
+}
+
+.empty_msg{
+    padding: 40px;
+    text-align: center;
+    color: #0c234b;
+    font-size: 20px;
+    border: 1px dashed #8A93A6;
+    border-radius: 12px;
+
+    a{
+        color: #0c234b;
+    }
+}
+
+
+/* Shared by the pages built on #content_container */
+.page_title{
+    font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+    font-size: 40px;
+    line-height: 1.15;
+    font-weight: 700;
+    color: #0c234b;
+    margin: 50px 0 16px;
+}
+
+#content_container p.subtitle{
+    color: #5E6880;
+    margin-bottom: 30px;
+}
+
+
+/* checkout.html */
+#checkout_panel{
+    display: flex;
+    background: white;
+    border: 1px solid #D9DEE7;
+    border-radius: 12px;
+    overflow: hidden;
+
+    #sale_side{
+        width: 60%;
+        padding: 40px;
+
+        .sale_title{
+            font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+            font-size: 26px;
+            line-height: 1.25;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .sale_info{
+            color: #3A4459;
+            line-height: 1.5;
+        }
+
+        .sale_price{
+            margin: 24px 0 32px;
+            color: #5E6880;
+
+            .sale_amount{
+                font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+                font-size: 30px;
+                font-weight: 700;
+                color: #0c234b;
+                margin-left: 8px;
+            }
+        }
+
+        .tag{
+            margin-bottom: 12px;
+        }
+
+        .sale_status_text a{
+            color: #0c234b;
+        }
+    }
+
+    #checkout_buttons{
+        display: flex;
+        gap: 16px;
+    }
+
+    #timer_side{
+        width: 40%;
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: #FBEDEF;
+        border-left: 2px dashed #D9DEE7;
+        color: #AB0520;
+
+        .timer_label{
+            font-size: 15px;
+        }
+
+        #countdown{
+            min-width: 3.2ch;
+            margin: 16px 0;
+            font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+            font-size: 104px;
+            line-height: 1;
+            font-weight: 700;
+        }
+
+        .timer_bar{
+            height: 4px;
+            margin-bottom: 16px;
+            border-radius: 2px;
+            background: rgba(171, 5, 32, 0.2);
+
+            #timer_fill{
+                width: 100%;
+                height: 100%;
+                border-radius: 2px;
+                background: #AB0520;
+                transition: width 1s linear;
+            }
+        }
+
+        .timer_note{
+            color: #3A4459;
+            font-size: 15px;
+        }
+    }
+
+    #timer_side.expired{
+        background: white;
+        color: #5E6880;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    #checkout_panel #timer_side .timer_bar #timer_fill{
+        transition: none;
+    }
+}
+
+
+/* tickets.html */
+#tickets{
+    .ticket_card{
+        display: flex;
+        background: white;
+        border: 1px solid #D9DEE7;
+        border-radius: 12px;
+        margin-bottom: 20px;
+
+        .ticket_info{
+            width: 70%;
+            padding: 28px 32px;
+
+            .ticket_title{
+                font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+                font-size: 26px;
+                line-height: 1.25;
+                font-weight: 700;
+                margin-bottom: 4px;
+            }
+
+            .ticket_date{
+                color: #3A4459;
+                margin-bottom: 12px;
+            }
+        }
+
+        .ticket_payment{
+            width: 30%;
+            padding: 28px 32px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-left: 2px dashed #D9DEE7;
+
+            .ticket_price{
+                color: #5E6880;
+                margin-bottom: 4px;
+            }
+
+            .ticket_ref{
+                font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+                font-size: 26px;
+                font-weight: 700;
+            }
+        }
+    }
+
+    .ticket_cancelled{
+        .ticket_title,
+        .ticket_ref{
+            color: #5E6880;
+        }
+    }
+}
+
+
+/* admin.html */
+#admin_header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 50px 0 16px;
+
+    .page_title{
+        margin: 0;
+    }
+}
+
+#admin_table_box{
+    background: white;
+    border: 1px solid #D9DEE7;
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+table#events{
+    width: 100%;
+    border-spacing: 0;
+
+    th,
+    td{
+        padding: 18px 20px;
+        text-align: left;
+        border-bottom: 1px solid #D9DEE7;
+        font-size: 17px;
+        color: #3A4459;
+    }
+
+    tbody tr:last-child td{
+        border-bottom: none;
+    }
+
+    th{
+        background: #F3F5F8;
+        font-size: 14px;
+        font-weight: 700;
+        color: #5E6880;
+    }
+
+    .title_col{
+        font-weight: 700;
+        color: #0c234b;
+    }
+
+    .seats_col{
+        text-align: right;
+    }
+
+    .sold_out{
+        color: #AB0520;
+        font-weight: 700;
+    }
+
+    .actions_col{
+        text-align: right;
+        white-space: nowrap;
+
+        a{
+            color: #0c234b;
+            margin-right: 20px;
+        }
+    }
+
+    .cancelled_row .title_col{
+        font-weight: 400;
+        color: #5E6880;
+    }
+
+    .empty_msg{
+        border: none;
+    }
+}
+
+
+/* event_form.html: a narrow 640px page */
+#form_container{
+    width: 640px;
+    margin: 50px auto 80px;
+    font-family: Arial, sans-serif;
+    color: #0c234b;
+
+    .back_link{
+        color: #0c234b;
+    }
+
+    .page_title{
+        margin-top: 16px;
+    }
+
+    #event_form{
+        background: white;
+        border: 1px solid #D9DEE7;
+        border-radius: 12px;
+        padding: 32px;
+
+        .field{
+            margin-bottom: 20px;
+
+            label{
+                display: block;
+                margin-bottom: 6px;
+                font-size: 15px;
+                font-weight: 700;
+            }
+
+            input,
+            textarea{
+                width: 100%;
+                height: 44px;
+                padding: 0 14px;
+                border: 1px solid #8A93A6;
+                border-radius: 8px;
+                font-family: Arial, sans-serif;
+                font-size: 17px;
+                color: #0c234b;
+            }
+
+            textarea{
+                height: auto;
+                padding: 10px 14px;
+                resize: vertical;
+            }
+
+            input:focus,
+            textarea:focus{
+                outline: none;
+                border-color: #0c234b;
+                box-shadow: 0 0 0 3px rgba(12, 35, 75, 0.18);
+            }
+        }
+
+        .field_row{
+            display: flex;
+            gap: 16px;
+
+            .field:first-child{
+                width: 60%;
+            }
+
+            .field:last-child{
+                width: 40%;
+            }
+        }
+
+        .form_hint{
+            margin-top: 12px;
+            color: #5E6880;
+            font-size: 15px;
+        }
+
+        .form_actions{
+            display: flex;
+            align-items: center;
+            gap: 24px;
+
+            a{
+                color: #0c234b;
+            }
+        }
+    }
+}

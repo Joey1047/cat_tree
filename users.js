@@ -108,7 +108,7 @@ const processLogin = async function (req,res){
     const {username, password}  = readCredentials(req);
 
     if(!username || !password){
-        return res.status(400).json({'error':'Incorrect username or password'});
+        return res.status(400).json({'error':'Username and password are required.'});
     }
 
     let user = await users.findOne({'username': username});
@@ -124,7 +124,7 @@ const processLogin = async function (req,res){
     }
 
 
-    // Logged in: remove the old session id anre generate a new one.
+    // Logged in: remove the old session id and generate a new one.
     await startUserSession(req, user);
     return res.status(200).json({'ok':true,
                                 'username':user.username,
