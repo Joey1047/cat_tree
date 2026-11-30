@@ -51,9 +51,10 @@ async function loadNav(){
 
     let nav = document.getElementById('nav');
 
+    addLink(nav, 'CatTree', '/home.html').classList.add('logo');
     addLink(nav, 'Events', '/home.html');
-
     if((!userInfo.ok || userInfo.loggedIn === false)){
+
         addLink(nav, 'Log in', '/login.html');
         addLink(nav, 'Register', '/register.html');
     }else{
@@ -80,7 +81,18 @@ function addLink(nav, text, href){
     return a;
 }
 
+function addDiv(parent, className, text){
+    const div = document.createElement('div');
+    div.classList.add(className);
+    if(text !== undefined){
+        div.appendChild(document.createTextNode(text));
+    }
+    parent.appendChild(div);
+    return div;
+}
+
 async function logout(){
     await callApi('/api/logout',{});
     window.location.href = '/home.html';
 }
+

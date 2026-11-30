@@ -1,10 +1,31 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <title>Login</title>
+        <link rel="stylesheet" href="style.css">
+        <script src="ui_common.js"></script>
+        <script src="ui_users.js"></script>
     </head>
     <body>
-        <h1>Login Page</h1>
+        <nav id="nav"></nav>
+	    <h1 id="login_header">Login</h1>
+	    <p id="message" class="error_msg"></p>
+	    <div id="login_form">
+		    <div>
+			    <label for="username">Username</label>
+			    <input type="text" id="username" required>
+		    </div>
+		    <div>
+			    <label for="password">Password</label>
+			    <input type="password" id="password" required>
+		    </div>
+		    <div>
+			    <button type="submit" class="primary_btn" onclick="login()">Submit</button>
+		    </div>
+	    </div>
+        <script>
+            loadNav();
+        </script>
     </body>
 </html>
 
