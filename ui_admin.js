@@ -1,17 +1,16 @@
-// admin.html: one table row per event, cancelled ones too.
-// Safe to call again to redraw: loadNav() and the table both start from empty.
+// admin.html: a table with one row per event, cancelled ones too.
+// Calling it again redraws the page (cancelEvent does that).
 async function initAdmin(){
     await loadNav();
+    const eventRows = document.getElementById('event_rows');
+    eventRows.innerText = '';      // remove the old rows, so a redraw never shows a row twice
 
-    const tableBox = document.getElementById('admin_table_box');
-    const rows = document.getElementById('events').tBodies[0];
-    rows.replaceChildren();      // remove the old rows first, so a redraw never duplicates them
-
-    let allEvents;
+    let data;
     try{
-        allEvents = await callApi('/api/admin/events');
+        data = await callApi('/api/admin/events');
     }catch(err){
-        tableBox.style.display = 'none';
+        // 401 (logged out) or 403 (not an admin): show no data at all
+        document.getElementById('admin_table_box').style.display = 'none';
         document.getElementById('new_event').style.display = 'none';
         if(err.status == 401 || err.status == 403){
             showMessage('Admins only: log in with an admin account.');
@@ -21,60 +20,82 @@ async function initAdmin(){
         return;
     }
 
-    if(allEvents.length === 0){
-        const cell = rows.insertRow().insertCell();
-        cell.setAttribute('colspan', '5');
-        cell.setAttribute('class', 'empty_msg');
-        cell.appendChild(document.createTextNode('No events yet.'));
+    if(data.length === 0){
+        const row = document.createElement('tr');
+        const noEvent = document.createElement('td');
+        noEvent.setAttribute('colspan', '5');
+        noEvent.appendChild(document.createTextNode('No events yet.'));
+        row.appendChild(noEvent);
+        eventRows.appendChild(row);
         return;
     }
 
-    for(const theEvent of allEvents){
-        const onSale = (theEvent.status === 'on_sale');
-        const row = rows.insertRow();
-        if(!onSale){
-            row.setAttribute('class', 'cancelled_row');
+
+    for(let eInfo of data){
+        const row = document.createElement('tr');
+        if(eInfo.status === 'cancelled'){
+            row.classList.add('cancelled_row');
         }
 
-        addCell(row, theEvent.title).setAttribute('class', 'title_col');
-        addCell(row, formatDate(theEvent.date));
+        const title = document.createElement('td');
+        const date = document.createElement('td');
+        const status = document.createElement('td');
+        const seats = document.createElement('td');
+        const actions = document.createElement('td');
+
+
+        title.appendChild(document.createTextNode(eInfo.title));
+        title.classList.add('title_col');
+
+        date.appendChild(document.createTextNode(formatDate(eInfo.date)));
+
 
         const statusTag = document.createElement('span');
-        if(onSale){
-            statusTag.setAttribute('class', 'tag');
-            statusTag.appendChild(document.createTextNode('On sale'));
-        }else{
-            statusTag.setAttribute('class', 'tag tag_cancelled');
+        statusTag.classList.add('tag');
+        if(eInfo.status === 'cancelled'){
+            statusTag.classList.add('tag_cancelled');
             statusTag.appendChild(document.createTextNode('Cancelled'));
+        }else{
+            statusTag.appendChild(document.createTextNode('On sale'));
         }
-        row.insertCell().appendChild(statusTag);
+        status.appendChild(statusTag);
 
-        const seats = addCell(row, theEvent.seatsLeft + ' / ' + theEvent.capacity);
-        seats.setAttribute('class', (onSale && theEvent.seatsLeft === 0) ? 'seats_col sold_out' : 'seats_col');
 
-        const actions = row.insertCell();
-        actions.setAttribute('class', 'actions_col');
-        if(onSale){
-            const edit = document.createElement('a');
-            edit.setAttribute('href', '/event_form.html?id=' + theEvent._id);
-            edit.appendChild(document.createTextNode('Edit'));
-            actions.appendChild(edit);
-
-            // Pass only the id: a title with a quote in it would break the onclick string.
-            const cancel = document.createElement('input');
-            cancel.setAttribute('type', 'button');
-            cancel.setAttribute('value', 'Cancel');
-            cancel.setAttribute('class', 'danger_btn');
-            cancel.setAttribute('onclick', "cancelEvent('" + theEvent._id + "')");
-            actions.appendChild(cancel);
+        // seats left / all seats. Red when an event on sale is sold out.
+        seats.appendChild(document.createTextNode(eInfo.seatsLeft + ' / ' + eInfo.capacity));
+        seats.classList.add('seats_col');
+        if(eInfo.status === 'on_sale' && eInfo.seatsLeft === 0){
+            seats.classList.add('sold_out');
         }
+
+
+        // Edit and Cancel, only for events on sale
+        actions.classList.add('actions_col');
+        if(eInfo.status === 'on_sale'){
+            const editLink = document.createElement('a');
+            editLink.setAttribute('href', `/event_form.html?id=${eInfo._id}`);
+            editLink.innerText = 'Edit';
+
+            // Pass only the id: a title with a quote in it would break the onclick text.
+            const cancelButton = document.createElement('input');
+            cancelButton.setAttribute('type', 'button');
+            cancelButton.setAttribute('value', 'Cancel');
+            cancelButton.classList.add('danger_btn');
+            cancelButton.setAttribute('onclick', `cancelEvent('${eInfo._id}')`);
+
+            actions.appendChild(editLink);
+            actions.appendChild(cancelButton);
+        }
+
+
+        row.appendChild(title);
+        row.appendChild(date);
+        row.appendChild(status);
+        row.appendChild(seats);
+        row.appendChild(actions);
+
+        eventRows.appendChild(row);
     }
-}
-
-function addCell(row, text){
-    const cell = row.insertCell();
-    cell.appendChild(document.createTextNode(text));
-    return cell;
 }
 
 async function cancelEvent(id){
@@ -82,9 +103,9 @@ async function cancelEvent(id){
         return;
     }
     try{
-        await callApi('/api/admin/events/' + id + '/cancel', {});
+        await callApi(`/api/admin/events/${id}/cancel`, {});
         showMessage('');
-        await initAdmin();
+        await initAdmin();      // redraw the table
     }catch(err){
         showMessage(err.message);
     }
@@ -93,35 +114,41 @@ async function cancelEvent(id){
 
 // event_form.html: no ?id= means a new event; ?id= means edit that event
 async function initEventForm(){
-    const me = await loadNav();
+    const user = await loadNav();
     const id = getParam('id');
-    const form = document.getElementById('event_form');
 
-    if(me.role !== 'admin'){
-        form.style.display = 'none';
+    if(user.role !== 'admin'){
+        document.getElementById('event_form').style.display = 'none';
         showMessage('Admins only: log in with an admin account.');
         return;
     }
 
     if(id === null){
-        return;         // an empty form for a new event
+        return;         // a new event: the form stays empty
     }
 
-    document.getElementById('form_title').innerText = 'Edit event';
-    document.getElementById('capacity_field').style.display = 'none';   // capacity can't change in v1
+    document.getElementById('form_header').innerText = 'Edit event';
+    document.getElementById('capacity_field').style.display = 'none';   // seats can't change in v1
 
-    let allEvents;
+    let data;
     try{
-        allEvents = await callApi('/api/admin/events');
+        data = await callApi('/api/admin/events');
     }catch(err){
-        form.style.display = 'none';
+        document.getElementById('event_form').style.display = 'none';
         showMessage(err.message);
         return;
     }
 
-    const theEvent = allEvents.find(e => e._id === id);
-    if(theEvent === undefined || theEvent.status !== 'on_sale'){
-        form.style.display = 'none';
+    // Look for the event with this id.
+    let theEvent = null;
+    for(let eInfo of data){
+        if(eInfo._id === id){
+            theEvent = eInfo;
+        }
+    }
+
+    if(theEvent === null || theEvent.status !== 'on_sale'){
+        document.getElementById('event_form').style.display = 'none';
         showMessage('Event not found. Only events on sale can be edited.');
         return;
     }
@@ -131,19 +158,20 @@ async function initEventForm(){
     document.getElementById('venue').value = theEvent.venue;
     document.getElementById('price').value = (theEvent.priceCents / 100).toFixed(2);
 
-    // datetime-local needs local time as YYYY-MM-DDTHH:mm (the line from the Build guide)
+    // The date box needs local time written as YYYY-MM-DDTHH:mm (this line is from the Build guide).
     const d = new Date(theEvent.date);
     document.getElementById('date').value =
         new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+// event_form.html: the "Save event" button
 async function saveEvent(){
     const id = getParam('id');
     const dateValue = document.getElementById('date').value;
     const priceValue = document.getElementById('price').value;
     const capacityValue = document.getElementById('capacity').value;
 
-    // new Date('') can't be converted, so stop here with a clear message.
+    // Check the easy mistakes here, so the admin gets a clear message.
     if(dateValue === ''){
         showMessage('Pick a date.');
         return;
@@ -152,7 +180,7 @@ async function saveEvent(){
         showMessage('Pick a date in the future.');
         return;
     }
-    // A number input gives '' when it's empty or not a number.
+    // A number box gives '' when it's empty or holds something that isn't a number.
     if(priceValue === ''){
         showMessage('Enter a price.');
         return;
@@ -176,9 +204,9 @@ async function saveEvent(){
     try{
         if(id === null){
             body.capacity = capacityValue;
-            await callApi('/api/admin/events', body);
+            await callApi('/api/admin/events', body);                 // new event: POST
         }else{
-            await callApi('/api/admin/events/' + id, body, 'PUT');
+            await callApi(`/api/admin/events/${id}`, body, 'PUT');    // edit: PUT
         }
         window.location.href = '/admin.html';
     }catch(err){

@@ -1,38 +1,26 @@
-// checkout.html keeps these between initCheckout() and the button clicks.
-let countdownTimer = null;
-let saleEventId = null;
-
-// What checkout.html shows for a sale that is no longer held.
-const STATUS_INFO = {
-    'confirmed': {'title': 'Your ticket', 'tag': 'Confirmed', 'tagClass': 'tag tag_confirmed',
-                  'text': 'This seat is yours. Find it any time in ', 'linkText': 'My tickets'},
-    'released':  {'title': 'Seat released', 'tag': 'Released', 'tagClass': 'tag',
-                  'text': 'You gave this seat back. ', 'linkText': 'Back to the event'},
-    'expired':   {'title': 'Hold expired', 'tag': 'Expired', 'tagClass': 'tag',
-                  'text': 'Your hold expired. ', 'linkText': 'Back to the event'}
-};
+// checkout.html remembers these between initCheckout() and the button clicks.
+let countdownTimer = null;     // the setInterval timer of the countdown
+let secondsLeft = 0;           // seconds until the hold runs out
+let startSeconds = 0;          // seconds left when the page opened (the full red bar)
+let saleEventId = null;        // the event of this sale, for the "Back to the event" link
 
 
 // event.html: the "Hold a seat" button
 async function holdSeat(){
-    const holdButton = document.getElementById('hold_seat_btn');
-    if(holdButton){
-        holdButton.disabled = true;     // comfort only; the server stops double holds itself
-    }
+    const holdSeatButton = document.getElementById('hold_seat_btn');
+    holdSeatButton.disabled = true;     // stops a second click while we wait
 
     try{
-        const result = await callApi('/api/events/' + getParam('id') + '/hold', {});
-        window.location.href = '/checkout.html?id=' + result.saleId;
+        const result = await callApi(`/api/events/${getParam('id')}/hold`, {});
+        window.location.href = `/checkout.html?id=${result.saleId}`;
     }catch(err){
-        // 409 "You are already holding a seat." also sends the saleId: go to that hold
+        // "You are already holding a seat." also sends that hold's saleId: go to it.
         if(err.data && err.data.saleId){
-            window.location.href = '/checkout.html?id=' + err.data.saleId;
+            window.location.href = `/checkout.html?id=${err.data.saleId}`;
             return;
         }
         showMessage(err.message);
-        if(holdButton){
-            holdButton.disabled = false;
-        }
+        holdSeatButton.disabled = false;
     }
 }
 
@@ -40,13 +28,14 @@ async function holdSeat(){
 // checkout.html
 async function initCheckout(){
     await loadNav();
+    const id = getParam('id');
 
     let sale;
     try{
-        sale = await callApi('/api/sales/' + getParam('id'));
+        sale = await callApi(`/api/sales/${id}`);
     }catch(err){
-        // 401 (logged out) or 404 (no such hold, or someone else's): nothing to show
-        document.getElementById('checkout_title').innerText = 'Checkout';
+        // Logged out, or no such hold (or someone else's): nothing to show.
+        document.getElementById('checkout_header').innerText = 'Checkout';
         document.getElementById('checkout_subtitle').style.display = 'none';
         document.getElementById('checkout_panel').style.display = 'none';
         showMessage(err.message);
@@ -55,114 +44,152 @@ async function initCheckout(){
 
     saleEventId = sale.event._id;
 
-    const saleBox = document.getElementById('sale');
-    addDiv(saleBox, 'sale_title', sale.event.title);
-    addDiv(saleBox, 'sale_info', sale.event.venue);
-    addDiv(saleBox, 'sale_info', formatDate(sale.event.date));
+    document.getElementById('sale_title').innerText = sale.event.title;
+    document.getElementById('sale_venue').innerText = sale.event.venue;
+    document.getElementById('sale_date').innerText = formatDate(sale.event.date);
+    document.getElementById('sale_price').innerText = formatMoney(sale.priceCents);
 
-    const price = addDiv(saleBox, 'sale_price', 'You pay ');
-    const amount = document.createElement('span');
-    amount.setAttribute('class', 'sale_amount');
-    amount.appendChild(document.createTextNode(formatMoney(sale.priceCents)));
-    price.appendChild(amount);
+    const saleInfo = document.getElementById('sale_info');
 
-    if(sale.status !== 'held'){
-        showSaleStatus(sale.status);
-        return;
-    }
+    if(sale.status === 'held'){
+        const confirmButton = document.createElement('button');
+        confirmButton.id = 'confirm';
+        confirmButton.classList.add('primary_btn');
+        confirmButton.innerText = 'Confirm and pay';
+        confirmButton.setAttribute('onclick', 'confirmSale()');
 
-    startCountdown(sale.secondsLeft);
-}
+        const releaseButton = document.createElement('button');
+        releaseButton.id = 'release';
+        releaseButton.classList.add('secondary_btn');
+        releaseButton.innerText = 'Release seat';
+        releaseButton.setAttribute('onclick', 'releaseSale()');
 
-// Not held any more: show the status, hide the buttons and the timer.
-function showSaleStatus(status){
-    const info = STATUS_INFO[status] ?? {'title': 'Checkout', 'tag': status, 'tagClass': 'tag',
-                                         'text': '', 'linkText': 'Back to the event'};
+        saleInfo.appendChild(confirmButton);
+        saleInfo.appendChild(releaseButton);
 
-    document.getElementById('checkout_title').innerText = info.title;
-    document.getElementById('checkout_subtitle').style.display = 'none';
-    document.getElementById('checkout_buttons').style.display = 'none';
-    document.getElementById('timer_side').style.display = 'none';
-
-    const saleBox = document.getElementById('sale');
-    addDiv(saleBox, info.tagClass, info.tag);
-
-    const line = addDiv(saleBox, 'sale_status_text', info.text);
-    const link = document.createElement('a');
-    if(status === 'confirmed'){
-        link.setAttribute('href', '/tickets.html');
+        startCountdown(sale.secondsLeft);
     }else{
-        link.setAttribute('href', '/event.html?id=' + saleEventId);
+        // Not held any more: no buttons and no timer, only the status.
+        document.getElementById('checkout_subtitle').style.display = 'none';
+        document.getElementById('timer_box').style.display = 'none';
+
+        const header = document.getElementById('checkout_header');
+        const statusTag = document.createElement('span');
+        const statusText = document.createElement('p');
+        const link = document.createElement('a');
+
+        statusTag.classList.add('tag');
+        statusText.id = 'status_text';
+
+        if(sale.status === 'confirmed'){
+            header.innerText = 'Your ticket';
+            statusTag.classList.add('tag_confirmed');
+            statusTag.innerText = 'Confirmed';
+            statusText.appendChild(document.createTextNode('This seat is yours. Find it any time in '));
+            link.setAttribute('href', '/tickets.html');
+            link.innerText = 'My tickets';
+        }else if(sale.status === 'released'){
+            header.innerText = 'Seat released';
+            statusTag.innerText = 'Released';
+            statusText.appendChild(document.createTextNode('You gave this seat back. '));
+            link.setAttribute('href', `/event.html?id=${saleEventId}`);
+            link.innerText = 'Back to the event';
+        }else{
+            header.innerText = 'Hold expired';
+            statusTag.innerText = 'Expired';
+            statusText.appendChild(document.createTextNode('Your hold expired. '));
+            link.setAttribute('href', `/event.html?id=${saleEventId}`);
+            link.innerText = 'Back to the event';
+        }
+
+        statusText.appendChild(link);
+        saleInfo.appendChild(statusTag);
+        saleInfo.appendChild(statusText);
     }
-    link.appendChild(document.createTextNode(info.linkText));
-    line.appendChild(link);
 }
 
-// 274 -> "4:34", 9 -> "0:09"
+// Turns seconds into minutes:seconds, e.g. 274 -> "4:34" and 9 -> "0:09"
 function formatSeconds(totalSeconds){
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
-    return minutes + ':' + String(seconds).padStart(2, '0');
+    if(seconds < 10){
+        return minutes + ':0' + seconds;
+    }
+    return minutes + ':' + seconds;
 }
 
-// Counts down from the server's number, never from the browser's clock.
-function startCountdown(secondsLeft){
-    const fullBar = Math.max(secondsLeft, 1);     // the bar starts full when the page opens
-    drawCountdown(secondsLeft, fullBar);
+// Counts down from the server's number (not from the computer's clock), once a second.
+function startCountdown(seconds){
+    secondsLeft = seconds;
+    startSeconds = seconds;
+    drawCountdown();
 
-    // The hold can be past its deadline before the sweeper runs: secondsLeft is 0 then.
+    // The hold can be past its time before the server's sweeper notices: then it's 0.
     if(secondsLeft <= 0){
         holdExpired();
         return;
     }
 
     countdownTimer = setInterval(function (){
-        secondsLeft--;
-        drawCountdown(secondsLeft, fullBar);
+        secondsLeft = secondsLeft - 1;
+        drawCountdown();
         if(secondsLeft <= 0){
             holdExpired();
         }
     }, 1000);
 }
 
-function drawCountdown(secondsLeft, fullBar){
-    document.getElementById('countdown').innerText = formatSeconds(Math.max(0, secondsLeft));
-    document.getElementById('timer_fill').style.width = Math.max(0, secondsLeft / fullBar * 100) + '%';
+// Shows the time left and makes the red bar shorter.
+function drawCountdown(){
+    document.getElementById('countdown').innerText = formatSeconds(secondsLeft);
+
+    let percent = 0;
+    if(startSeconds > 0){
+        percent = secondsLeft / startSeconds * 100;
+    }
+    document.getElementById('timer_fill').style.width = percent + '%';
 }
 
-// The countdown is only for the user. The server checks the deadline again in confirm.
+// The countdown is only to help the user: the server checks the time again on confirm.
 function holdExpired(){
     clearInterval(countdownTimer);
-    document.getElementById('checkout_title').innerText = 'Hold expired';
+    secondsLeft = 0;
+    drawCountdown();
+
+    document.getElementById('checkout_header').innerText = 'Hold expired';
     document.getElementById('checkout_subtitle').style.display = 'none';
-    document.getElementById('countdown').innerText = '0:00';
-    document.getElementById('timer_fill').style.width = '0%';
-    document.getElementById('timer_side').classList.add('expired');
-    document.getElementById('confirm').disabled = true;
+    document.getElementById('timer_box').classList.add('expired');
     document.getElementById('release').style.display = 'none';
+
+    const confirmButton = document.getElementById('confirm');
+    confirmButton.disabled = true;
+    confirmButton.classList.add('disabled_btn');     // grey, so it looks off
 
     showMessage('Your hold expired. ');
     const link = document.createElement('a');
-    link.setAttribute('href', '/event.html?id=' + saleEventId);
-    link.appendChild(document.createTextNode('Back to the event'));
+    link.setAttribute('href', `/event.html?id=${saleEventId}`);
+    link.innerText = 'Back to the event';
     document.getElementById('message').appendChild(link);
 }
 
+// Turns both checkout buttons on or off.
 function setCheckoutButtons(enabled){
     document.getElementById('confirm').disabled = !enabled;
     document.getElementById('release').disabled = !enabled;
 }
 
 async function confirmSale(){
-    setCheckoutButtons(false);      // comfort only; the server also handles double clicks
+    setCheckoutButtons(false);      // stops a double click; the server is safe anyway
 
     try{
-        await callApi('/api/sales/' + getParam('id') + '/confirm', {});
+        await callApi(`/api/sales/${getParam('id')}/confirm`, {});
         window.location.href = '/tickets.html';
     }catch(err){
-        if(err.status == 409){          // already confirmed (a double click or a second tab)
+        if(err.status == 409){
+            // Already confirmed (a double click, or a second tab): the ticket exists.
             window.location.href = '/tickets.html';
-        }else if(err.status == 410){    // expired or released
+        }else if(err.status == 410){
+            // The hold expired or was released.
             holdExpired();
         }else{
             showMessage(err.message);
@@ -175,8 +202,8 @@ async function releaseSale(){
     setCheckoutButtons(false);
 
     try{
-        await callApi('/api/sales/' + getParam('id') + '/release', {});
-        window.location.href = '/event.html?id=' + saleEventId;
+        await callApi(`/api/sales/${getParam('id')}/release`, {});
+        window.location.href = `/event.html?id=${saleEventId}`;
     }catch(err){
         showMessage(err.message);
         setCheckoutButtons(true);
@@ -184,54 +211,103 @@ async function releaseSale(){
 }
 
 
-// tickets.html
+// tickets.html: one card per confirmed ticket
 async function initTickets(){
-    const me = await loadNav();
-    const ticketsBox = document.getElementById('tickets');
+    const user = await loadNav();
+    const ticketContainer = document.getElementById('tickets');
 
-    if(!me.loggedIn){
-        const box = addDiv(ticketsBox, 'empty_msg', 'Log in to see your tickets. ');
-        addLinkTo(box, 'Log in', '/login.html');
+    if(!user.loggedIn){
+        const loginMsg = document.createElement('p');
+        loginMsg.classList.add('empty_msg');
+        loginMsg.appendChild(document.createTextNode('Log in to see your tickets. '));
+
+        const loginLink = document.createElement('a');
+        loginLink.setAttribute('href', '/login.html');
+        loginLink.innerText = 'Log in';
+        loginMsg.appendChild(loginLink);
+
+        ticketContainer.appendChild(loginMsg);
         return;
     }
 
-    let tickets;
+    let data;
     try{
-        tickets = await callApi('/api/my-tickets');
+        data = await callApi('/api/my-tickets');
     }catch(err){
         showMessage(err.message);
         return;
     }
 
-    if(tickets.length === 0){
-        const box = addDiv(ticketsBox, 'empty_msg', 'No tickets yet. ');
-        addLinkTo(box, 'Find an event', '/home.html');
+    if(data.length === 0){
+        const noTicket = document.createElement('p');
+        noTicket.classList.add('empty_msg');
+        noTicket.appendChild(document.createTextNode('No tickets yet. '));
+
+        const homeLink = document.createElement('a');
+        homeLink.setAttribute('href', '/home.html');
+        homeLink.innerText = 'Find an event';
+        noTicket.appendChild(homeLink);
+
+        ticketContainer.appendChild(noTicket);
         return;
     }
 
-    for(const ticket of tickets){
-        const cancelled = (ticket.eventStatus == 'cancelled');
-        const card = addDiv(ticketsBox, cancelled ? 'ticket_card ticket_cancelled' : 'ticket_card');
-
-        const info = addDiv(card, 'ticket_info');
-        addDiv(info, 'ticket_title', ticket.title ?? 'Event not found');
-        addDiv(info, 'ticket_date', ticket.date ? formatDate(ticket.date) : '');
-        if(cancelled){
-            addDiv(info, 'tag tag_cancelled', 'Event cancelled');
-        }else{
-            addDiv(info, 'tag tag_confirmed', 'Confirmed');
+    for(let ticket of data){
+        const card = document.createElement('div');
+        card.classList.add('ticket_card');
+        if(ticket.eventStatus === 'cancelled'){
+            card.classList.add('ticket_cancelled');
         }
 
-        const payment = addDiv(card, 'ticket_payment');
-        addDiv(payment, 'ticket_price', 'Paid ' + formatMoney(ticket.priceCents));
-        addDiv(payment, 'ticket_ref', ticket.paymentRef);
-    }
-}
+        // Left part: the event's title, its date and a tag
+        const info = document.createElement('div');
+        const title = document.createElement('span');
+        const date = document.createElement('span');
+        const tag = document.createElement('span');
 
-function addLinkTo(parent, text, href){
-    const a = document.createElement('a');
-    a.setAttribute('href', href);
-    a.appendChild(document.createTextNode(text));
-    parent.appendChild(a);
-    return a;
+        if(ticket.title === null){
+            title.appendChild(document.createTextNode('Event not found'));
+        }else{
+            title.appendChild(document.createTextNode(ticket.title));
+            date.appendChild(document.createTextNode(formatDate(ticket.date)));
+        }
+        title.classList.add('ticket_title');
+        date.classList.add('ticket_date');
+
+        tag.classList.add('tag');
+        if(ticket.eventStatus === 'cancelled'){
+            tag.classList.add('tag_cancelled');
+            tag.appendChild(document.createTextNode('Event cancelled'));
+        }else{
+            tag.classList.add('tag_confirmed');
+            tag.appendChild(document.createTextNode('Confirmed'));
+        }
+
+        info.classList.add('ticket_info');
+        info.appendChild(title);
+        info.appendChild(date);
+        info.appendChild(tag);
+
+
+        // Right part: what was paid and the payment reference
+        const payment = document.createElement('div');
+        const price = document.createElement('span');
+        const paymentRef = document.createElement('span');
+
+        price.appendChild(document.createTextNode('Paid ' + formatMoney(ticket.priceCents)));
+        price.classList.add('ticket_price');
+
+        paymentRef.appendChild(document.createTextNode(ticket.paymentRef));
+        paymentRef.classList.add('ticket_ref');
+
+        payment.classList.add('ticket_payment');
+        payment.appendChild(price);
+        payment.appendChild(paymentRef);
+
+
+        card.appendChild(info);
+        card.appendChild(payment);
+
+        ticketContainer.appendChild(card);
+    }
 }

@@ -61,32 +61,18 @@ h1#login_header{
     text-align: center;
 }
 
-/* The error box. Empty means hidden, so showMessage(text) is all a page needs. */
-.error_msg{
-    display: block;
-    margin: 16px 0;
+
+p.error_msg#message {
+    display: none;
+    margin: 0 auto;
+    width: 30%;
+    text-align: center;
     padding: 10px 14px;
     border-radius: 8px;
     color: #AB0520;
     background: #FBEDEF;
-    font-family: Arial, sans-serif;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 400;
-}
-
-.error_msg:empty{
-    display: none;
-}
-
-.error_msg a{
-    color: #AB0520;
-}
-
-/* login.html and register.html: the message sits above the narrow form */
-body > p.error_msg#message{
-    width: 30%;
-    min-width: 300px;
-    margin: 20px auto 0;
 }
 
 .form_subtitle{
@@ -356,41 +342,35 @@ body > p.error_msg#message{
 }
 
 
+
 .primary_btn{
     height: 48px;
     padding: 0 28px;
-    border: 1px solid #0c234b;
     border-radius: 8px;
     background: #0c234b;
     color: white;
     font-size: 17px;
     font-weight: 700;
-    font-family: Arial, sans-serif;
-    cursor: pointer;
+    border: 1px solid #0c234b;
 }
 
 .primary_btn:hover{
     background: #16346A;
 }
 
-.primary_btn:focus-visible,
-.secondary_btn:focus-visible,
-.danger_btn:focus-visible{
-    outline: 2px solid #0c234b;
-    outline-offset: 3px;
-}
-
-.primary_btn:disabled,
-.secondary_btn:disabled{
+/* A grey button that can't be clicked ("Confirm and pay" after the hold expired) */
+.disabled_btn{
     background: #D9DEE7;
-    border-color: #D9DEE7;
+    border: 1px solid #D9DEE7;
     color: #5E6880;
-    cursor: default;
 }
 
-/* An <a> styled as a button needs a box and a line height to center its text */
-a.primary_btn,
-a.secondary_btn{
+.disabled_btn:hover{
+    background: #D9DEE7;
+}
+
+/* A link that looks like a button ("New event") */
+a.primary_btn{
     display: inline-block;
     line-height: 46px;
     text-decoration: none;
@@ -404,9 +384,6 @@ a.secondary_btn{
     background: white;
     color: #0c234b;
     font-size: 17px;
-    font-weight: 400;
-    font-family: Arial, sans-serif;
-    cursor: pointer;
 }
 
 .secondary_btn:hover{
@@ -421,15 +398,15 @@ a.secondary_btn{
     background: white;
     color: #AB0520;
     font-size: 15px;
-    font-family: Arial, sans-serif;
-    cursor: pointer;
 }
 
 .danger_btn:hover{
     background: #FBEDEF;
 }
 
-#nav a.active{
+
+/* The nav link of the page we are on */
+#nav .active{
     font-weight: 700;
 }
 
@@ -461,10 +438,24 @@ a.secondary_btn{
     color: #AB0520;
 }
 
+
+/* Error messages from showMessage(). Red text; takes no space when empty. */
+.message_box{
+    color: #AB0520;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 2;
+
+    a{
+        color: #AB0520;
+    }
+}
+
+/* "No tickets yet." and similar */
 .empty_msg{
     padding: 40px;
     text-align: center;
-    color: #0c234b;
     font-size: 20px;
     border: 1px dashed #8A93A6;
     border-radius: 12px;
@@ -474,20 +465,19 @@ a.secondary_btn{
     }
 }
 
+/* The page titles, like h1#home_header */
+#content_container{
+    h1#checkout_header,
+    h1#tickets_header{
+        font-family: Optima, serif;
+        font-size: 40px;
+        margin: 50px 0px 16px;
+    }
 
-/* Shared by the pages built on #content_container */
-.page_title{
-    font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
-    font-size: 40px;
-    line-height: 1.15;
-    font-weight: 700;
-    color: #0c234b;
-    margin: 50px 0 16px;
-}
-
-#content_container p.subtitle{
-    color: #5E6880;
-    margin-bottom: 30px;
+    p#checkout_subtitle{
+        color: #5E6880;
+        margin-bottom: 30px;
+    }
 }
 
 
@@ -497,31 +487,29 @@ a.secondary_btn{
     background: white;
     border: 1px solid #D9DEE7;
     border-radius: 12px;
-    overflow: hidden;
+    font-family: Arial, sans-serif;
 
-    #sale_side{
+    #sale_info{
         width: 60%;
         padding: 40px;
 
-        .sale_title{
-            font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+        #sale_title{
+            font-family: Optima, serif;
             font-size: 26px;
-            line-height: 1.25;
-            font-weight: 700;
             margin-bottom: 12px;
         }
 
-        .sale_info{
+        #sale_venue,
+        #sale_date{
             color: #3A4459;
-            line-height: 1.5;
         }
 
-        .sale_price{
-            margin: 24px 0 32px;
+        #sale_price_line{
+            margin: 24px 0px 32px;
             color: #5E6880;
 
-            .sale_amount{
-                font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+            #sale_price{
+                font-family: Optima, serif;
                 font-size: 30px;
                 font-weight: 700;
                 color: #0c234b;
@@ -529,73 +517,56 @@ a.secondary_btn{
             }
         }
 
-        .tag{
-            margin-bottom: 12px;
+        #release{
+            margin-left: 16px;
         }
 
-        .sale_status_text a{
-            color: #0c234b;
+        #status_text{
+            margin-top: 12px;
+
+            a{
+                color: #0c234b;
+            }
         }
     }
 
-    #checkout_buttons{
-        display: flex;
-        gap: 16px;
-    }
-
-    #timer_side{
+    /* The red box with the countdown */
+    #timer_box{
         width: 40%;
         padding: 40px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
         background: #FBEDEF;
         border-left: 2px dashed #D9DEE7;
+        border-radius: 0px 12px 12px 0px;
         color: #AB0520;
-
-        .timer_label{
-            font-size: 15px;
-        }
+        font-size: 15px;
 
         #countdown{
-            min-width: 3.2ch;
-            margin: 16px 0;
-            font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+            font-family: Optima, serif;
             font-size: 104px;
-            line-height: 1;
-            font-weight: 700;
+            margin: 16px 0px;
         }
 
-        .timer_bar{
+        #timer_bar{
             height: 4px;
+            background: #F2C4CC;
             margin-bottom: 16px;
-            border-radius: 2px;
-            background: rgba(171, 5, 32, 0.2);
 
             #timer_fill{
                 width: 100%;
-                height: 100%;
-                border-radius: 2px;
+                height: 4px;
                 background: #AB0520;
-                transition: width 1s linear;
             }
         }
 
-        .timer_note{
+        #timer_note{
             color: #3A4459;
-            font-size: 15px;
         }
     }
 
-    #timer_side.expired{
+    /* When the hold runs out, the red box turns grey */
+    #timer_box.expired{
         background: white;
         color: #5E6880;
-    }
-}
-
-@media (prefers-reduced-motion: reduce){
-    #checkout_panel #timer_side .timer_bar #timer_fill{
-        transition: none;
     }
 }
 
@@ -614,40 +585,42 @@ a.secondary_btn{
             padding: 28px 32px;
 
             .ticket_title{
-                font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+                display: block;
+                font-family: Optima, serif;
                 font-size: 26px;
-                line-height: 1.25;
                 font-weight: 700;
                 margin-bottom: 4px;
             }
 
             .ticket_date{
+                display: block;
                 color: #3A4459;
                 margin-bottom: 12px;
             }
         }
 
+        /* The right part of the ticket, after the dashed "tear" line */
         .ticket_payment{
             width: 30%;
             padding: 28px 32px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
             border-left: 2px dashed #D9DEE7;
 
             .ticket_price{
+                display: block;
                 color: #5E6880;
                 margin-bottom: 4px;
             }
 
             .ticket_ref{
-                font-family: Optima, "URW Classico", Candara, "Noto Sans", sans-serif;
+                display: block;
+                font-family: Optima, serif;
                 font-size: 26px;
                 font-weight: 700;
             }
         }
     }
 
+    /* A ticket for a cancelled event is grey */
     .ticket_cancelled{
         .ticket_title,
         .ticket_ref{
@@ -658,14 +631,15 @@ a.secondary_btn{
 
 
 /* admin.html */
-#admin_header{
+#admin_top{
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 50px 0 16px;
+    margin: 50px 0px 16px;
 
-    .page_title{
-        margin: 0;
+    h1#admin_header{
+        font-family: Optima, serif;
+        font-size: 40px;
     }
 }
 
@@ -673,31 +647,28 @@ a.secondary_btn{
     background: white;
     border: 1px solid #D9DEE7;
     border-radius: 12px;
-    overflow-x: auto;
 }
 
-table#events{
+#admin_table{
     width: 100%;
-    border-spacing: 0;
+    border-collapse: collapse;
 
     th,
     td{
         padding: 18px 20px;
         text-align: left;
-        border-bottom: 1px solid #D9DEE7;
         font-size: 17px;
         color: #3A4459;
     }
 
-    tbody tr:last-child td{
-        border-bottom: none;
+    th{
+        font-size: 14px;
+        color: #5E6880;
     }
 
-    th{
-        background: #F3F5F8;
-        font-size: 14px;
-        font-weight: 700;
-        color: #5E6880;
+    /* A line above every row of events */
+    td{
+        border-top: 1px solid #D9DEE7;
     }
 
     .title_col{
@@ -710,8 +681,8 @@ table#events{
     }
 
     .sold_out{
-        color: #AB0520;
         font-weight: 700;
+        color: #AB0520;
     }
 
     .actions_col{
@@ -724,30 +695,29 @@ table#events{
         }
     }
 
-    .cancelled_row .title_col{
-        font-weight: 400;
-        color: #5E6880;
-    }
-
-    .empty_msg{
-        border: none;
+    .cancelled_row{
+        .title_col{
+            font-weight: 400;
+            color: #5E6880;
+        }
     }
 }
 
 
-/* event_form.html: a narrow 640px page */
+/* event_form.html: built like #login_form, but wider (640px) */
 #form_container{
     width: 640px;
     margin: 50px auto 80px;
     font-family: Arial, sans-serif;
-    color: #0c234b;
 
-    .back_link{
+    #back_link{
         color: #0c234b;
     }
 
-    .page_title{
-        margin-top: 16px;
+    h1#form_header{
+        font-family: Optima, serif;
+        font-size: 40px;
+        margin: 16px 0px;
     }
 
     #event_form{
@@ -756,7 +726,7 @@ table#events{
         border-radius: 12px;
         padding: 32px;
 
-        .field{
+        div{
             margin-bottom: 20px;
 
             label{
@@ -769,54 +739,41 @@ table#events{
             input,
             textarea{
                 width: 100%;
-                height: 44px;
-                padding: 0 14px;
+                padding: 10px 14px;
                 border: 1px solid #8A93A6;
                 border-radius: 8px;
                 font-family: Arial, sans-serif;
                 font-size: 17px;
                 color: #0c234b;
             }
-
-            textarea{
-                height: auto;
-                padding: 10px 14px;
-                resize: vertical;
-            }
-
-            input:focus,
-            textarea:focus{
-                outline: none;
-                border-color: #0c234b;
-                box-shadow: 0 0 0 3px rgba(12, 35, 75, 0.18);
-            }
         }
 
-        .field_row{
+        /* Date and price side by side */
+        #date_price_row{
             display: flex;
-            gap: 16px;
+            margin-bottom: 0px;
 
-            .field:first-child{
+            #date_field{
                 width: 60%;
+                margin-right: 16px;
             }
 
-            .field:last-child{
+            #price_field{
                 width: 40%;
             }
         }
 
-        .form_hint{
+        #capacity_note{
             margin-top: 12px;
-            color: #5E6880;
             font-size: 15px;
+            color: #5E6880;
         }
 
-        .form_actions{
-            display: flex;
-            align-items: center;
-            gap: 24px;
+        #form_buttons{
+            margin-bottom: 0px;
 
             a{
+                margin-left: 24px;
                 color: #0c234b;
             }
         }

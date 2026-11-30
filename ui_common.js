@@ -50,7 +50,7 @@ async function loadNav(){
     let userInfo = await callApi('/api/me');
 
     let nav = document.getElementById('nav');
-    nav.replaceChildren();      // safe to call twice: never draws a second copy of the links
+    nav.innerText = '';     // start empty, so calling loadNav() twice never shows the links twice
 
     addLink(nav, 'CatTree', '/home.html').classList.add('logo');
     addLink(nav, 'Events', '/home.html');
@@ -78,9 +78,12 @@ function addLink(nav, text, href){
     a.setAttribute('href', href);
     a.appendChild(document.createTextNode(text));
 
-    // Bold the link of the page we're on ('/' is the home page too).
-    const here = (window.location.pathname === '/') ? '/home.html' : window.location.pathname;
-    if(text !== 'CatTree' && href === here){
+    // Make the link of the page we are on bold. The address '/' is the home page too.
+    let page = window.location.pathname;
+    if(page === '/'){
+        page = '/home.html';
+    }
+    if(href === page && text !== 'CatTree'){
         a.classList.add('active');
     }
     nav.appendChild(a);
