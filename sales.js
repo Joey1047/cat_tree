@@ -2,7 +2,7 @@ const {sales, events} = require('./db');
 const {ObjectId} = require('mongodb');
 const {requireLogin} = require('./users');
 
-const HOLD_SECONDS = Number(process.env.HOLD_SECONDS) || 300;
+const HOLD_SECONDS = 300;
 const SWEEP_MS = 10000;
 
 async function giveSeatBack(sale, newStatus) {

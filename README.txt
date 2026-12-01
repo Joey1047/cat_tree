@@ -32,9 +32,9 @@ Try it:
      in a private window log in as bob; both hold the 1-seat event
      (Front-Row Seat: Wildcats Basketball).
 
-A hold lasts 5 minutes. To test expiry faster, start the server with
-  HOLD_SECONDS=20 node server.js              (macOS or Linux)
-  $env:HOLD_SECONDS=20; node server.js        (Windows PowerShell)
+A hold lasts 5 minutes. To test expiry faster, change "HOLD_SECONDS" in "sale.js"
+  const HOLD_SECONDS = 300; <- 5 minutes
+  const HOLD_SECONDS = 20; <- 20 seconds
 
 Reset to the demo data (stop the server first): node reset.js
 Check the seat counts:               node check.js
@@ -51,7 +51,11 @@ Known limitations:
   - Sessions live in server memory: restarting the server logs everyone
     out. Holds and tickets are in MongoDB, so nothing else is lost.
   - Two admins editing one event at the same time: the last save wins.
-  - An event's number of seats can't be changed after it is created.
+  - An event's number of seats can't be changed after it is created to prevent
+    the new number of seats is fewer than the number of confirmed and held tickets.
   - Cancelling an event doesn't refund tickets or end holds at once; a hold
     on a cancelled event can still be confirmed until it expires (at most
     5 minutes).
+  - Admin accounts have to be added through `mongosh`. This prevents users to
+    register themselve as "admin".
+  - Multiple events with the same venue a time can exist simultaneously

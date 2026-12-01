@@ -78,6 +78,7 @@ async function initCheckout(){
         const statusText = document.createElement('p');
         const link = document.createElement('a');
 
+
         statusTag.classList.add('tag');
         statusText.id = 'status_text';
 
