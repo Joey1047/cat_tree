@@ -12,7 +12,7 @@ async function initAdmin(){
         // 401 (logged out) or 403 (not an admin): show no data at all
         document.getElementById('admin_table_box').style.display = 'none';
         document.getElementById('new_event').style.display = 'none';
-        if(err.status == 401 || err.status == 403){
+        if(err.status === 401 || err.status === 403){
             showMessage('Admins only: log in with an admin account.');
         }else{
             showMessage(err.message);
@@ -99,13 +99,13 @@ async function initAdmin(){
 }
 
 async function cancelEvent(id){
-    if(!confirm('Cancel this event? Existing tickets will not be refunded.')){
+    if(!window.confirm('Cancel this event? Existing tickets will not be refunded.')){
         return;
     }
     try{
         await callApi(`/api/admin/events/${id}/cancel`, {});
         showMessage('');
-        await initAdmin();      // redraw the table
+        await initAdmin();      // redraw the events table
     }catch(err){
         showMessage(err.message);
     }
@@ -130,6 +130,7 @@ async function initEventForm(){
     document.getElementById('form_header').innerText = 'Edit event';
     document.getElementById('capacity_field').style.display = 'none';   // seats can't change in v1
 
+    // fetch all events
     let data;
     try{
         data = await callApi('/api/admin/events');
@@ -139,7 +140,7 @@ async function initEventForm(){
         return;
     }
 
-    // Look for the event with this id.
+    // Look for the event with this id from the received events.
     let theEvent = null;
     for(let eInfo of data){
         if(eInfo._id === id){
@@ -147,6 +148,7 @@ async function initEventForm(){
         }
     }
 
+    // Admin can edit the event if and only if the event exists and is "on_sale"
     if(theEvent === null || theEvent.status !== 'on_sale'){
         document.getElementById('event_form').style.display = 'none';
         showMessage('Event not found. Only events on sale can be edited.');
@@ -158,10 +160,10 @@ async function initEventForm(){
     document.getElementById('venue').value = theEvent.venue;
     document.getElementById('price').value = (theEvent.priceCents / 100).toFixed(2);
 
-    // The date box needs local time written as YYYY-MM-DDTHH:mm (this line is from the Build guide).
+    // The date box needs local time written as YYYY-MM-DDTHH:mm.
     const d = new Date(theEvent.date);
     document.getElementById('date').value =
-        new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        new Date(d.getTime()).toISOString().slice(0, 16);
 }
 
 // event_form.html: the "Save event" button

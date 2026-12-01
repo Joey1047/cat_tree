@@ -186,10 +186,10 @@ async function confirmSale(){
         await callApi(`/api/sales/${getParam('id')}/confirm`, {});
         window.location.href = '/tickets.html';
     }catch(err){
-        if(err.status == 409){
+        if(err.status === 409){
             // Already confirmed (a double click, or a second tab): the ticket exists.
             window.location.href = '/tickets.html';
-        }else if(err.status == 410){
+        }else if(err.status === 410){
             // The hold expired or was released.
             holdExpired();
         }else{
